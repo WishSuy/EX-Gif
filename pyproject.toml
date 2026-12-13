@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ex-gif"
+version = "1.0.0"
+description = "NVIDIA CUDA (with CPU fallback) AI emoji super-resolution and 60fps frame interpolation studio (RealESRGAN / UltraSharp + RIFE v4.26)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "torch",
+    "torchvision",
+    "spandrel",
+    "pillow",
+    "numpy",
+    "tqdm",
+    "PySide6",
+]
+
+[project.scripts]
+ex-gif = "ex_gif.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

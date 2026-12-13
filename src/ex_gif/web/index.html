@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EX-Gif Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="nav-rail">
+      <div class="brand">
+        <img class="brand-icon" src="/assets/ex_gif.png" alt="EX-Gif" />
+        <div class="brand-text">
+          <div class="brand-title">EX-Gif <span class="brand-badge">STUDIO</span></div>
+          <div class="brand-sub">AI 超分 · 60fps 插帧</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="anim" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+            <path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+          </svg>
+          <span>动图增强</span>
+        </button>
+        <button class="nav-item" data-view="gallery" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <path d="M7 15l3.5-3.5 3 3L16 12l4 4" />
+            <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none" />
+          </svg>
+          <span>作品画廊</span>
+          <span class="nav-count" id="galleryCount">0</span>
+        </button>
+        <button class="nav-item" data-view="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>硬件与模型设置</span>
+        </button>
+      </nav>
+
+      <!-- Global Compute Engine Dock (lower-left rail) -->
+      <div class="rail-engine" id="railEngineDock">
+        <div class="section-head-row rail-head">
+          <span class="section-label">硬件与推理引擎</span>
+          <button class="link-btn" id="gotoHardwareBtn" type="button">硬件详情 ›</button>
+        </div>
+
+        <div class="segmented full" id="hwModePills">
+          <button class="seg-btn" data-hw-mode="gpu" type="button">NVIDIA GPU</button>
+          <button class="seg-btn" data-hw-mode="cpu" type="button">CPU 模式</button>
+        </div>
+
+        <div id="gpuHardwarePanel">
+          <select class="select-input compact mt-6" id="gpuSelect"></select>
+          <div class="hw-backend-chip" id="gpuBackendChip">加速后端: NVIDIA CUDA</div>
+
+          <div class="segmented full mt-6" id="precisionPills">
+            <button class="seg-btn" data-precision="fp16" type="button">FP16</button>
+            <button class="seg-btn" data-precision="bf16" type="button">BF16</button>
+            <button class="seg-btn" data-precision="fp32" type="button">FP32</button>
+          </div>
+          <div class="info-card compact" id="precisionInfoCard"></div>
+
+          <div class="tc-box compact" id="tensorCoreRow">
+            <div class="tc-top">
+              <div class="tc-title-wrap">
+                <span class="tc-title">Tensor Core</span>
+                <span class="tc-pill" id="tcStatusPill">检查中</span>
+              </div>
+              <label class="mini-switch">
+                <input id="tensorCoreToggle" type="checkbox" />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+            <div class="tc-reason" id="tcReasonText">-</div>
+          </div>
+        </div>
+
+        <div class="info-card compact mt-6 hidden" id="cpuHardwarePanel">
+          <div class="info-line"><span class="info-k">计算模式</span><span>CPU 默认兼容模式</span></div>
+          <div class="info-line"><span class="info-k good">推理精度</span><span>FP32 单精度（自动锁定）</span></div>
+          <div class="info-line"><span class="info-k warn">提示</span><span>未启用 CUDA 与 Tensor Core</span></div>
+        </div>
+
+        <button class="rail-env-bar" id="railEnvBar" type="button" title="点击打开模型库与工具设置">
+          <span class="env-item"><i class="env-dot" id="envDotFfmpeg"></i>FFmpeg</span>
+          <span class="env-item"><i class="env-dot" id="envDotGifsicle"></i>gifsicle</span>
+          <span class="env-item"><i class="env-dot" id="envDotModels"></i><span id="envModelsText">模型 -/-</span></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- STUDIO VIEW -->
+      <section class="view active" id="studioView">
+        <div class="studio-layout">
+          <!-- Center Hero Stage -->
+          <div class="stage-column">
+            <header class="stage-toolbar glass-bar">
+              <div class="segmented" id="viewModeSwitch">
+                <button class="seg-btn active" data-stage-mode="split" type="button">拉杆对比</button>
+                <button class="seg-btn" data-stage-mode="side" type="button">双栏并排</button>
+                <button class="seg-btn" data-stage-mode="single" type="button">成品独览</button>
+              </div>
+
+              <div class="variant-pills" id="variantPills">
+                <button class="pill-btn active" data-variant="webp" type="button" disabled>60fps WebP</button>
+                <button class="pill-btn" data-variant="mp4" type="button" disabled>60fps MP4</button>
+                <button class="pill-btn" data-variant="emoji_gif" type="button" disabled>表情包 GIF</button>
+                <button class="pill-btn" data-variant="hd_gif" type="button" disabled>高清 GIF</button>
+                <button class="pill-btn" data-variant="apng" type="button" disabled>透明 APNG</button>
+                <button class="pill-btn" data-variant="compare" type="button" disabled>对比图</button>
+              </div>
+            </header>
+
+            <div class="stage-canvas" id="stageCanvas">
+              <!-- Empty State -->
+              <div class="empty-dropzone" id="emptyDropzone">
+                <div class="drop-orbit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
+                    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                  </svg>
+                </div>
+                <h2>点击或拖入表情包 / 动图文件</h2>
+                <p>支持 GIF · 动态 WebP · APNG · 透明贴纸 · 静态图（含错标后缀动图）</p>
+                <div class="drop-actions">
+                  <button class="btn-primary" id="emptyAddBtn" type="button">选择文件</button>
+                  <button class="btn-ghost" id="emptyGalleryBtn" type="button">查看作品画廊</button>
+                </div>
+              </div>
+
+              <!-- Split Comparison Viewer -->
+              <div class="viewer-split hidden" id="splitViewer" style="--split: 50%;">
+                <div class="split-frame" id="splitFrame">
+                  <div class="layer-media layer-after" id="splitAfterHost"></div>
+                  <div class="layer-media layer-before" id="splitBeforeHost"></div>
+                  <div class="split-divider" id="splitDivider">
+                    <div class="split-handle" title="左右拖动对比原图与成品">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 18l-6-6 6-6M15 6l6 6-6 6" />
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="stage-badge badge-left" id="beforeMetaPill">原图</div>
+                  <div class="stage-badge badge-right" id="afterMetaPill">成品</div>
+                </div>
+              </div>
+
+              <!-- Side-by-Side Viewer -->
+              <div class="viewer-side hidden" id="sideViewer">
+                <div class="side-pane">
+                  <div class="side-head">
+                    <span>原图</span>
+                    <span class="muted" id="sideBeforeMeta">-</span>
+                  </div>
+                  <div class="side-media" id="sideBeforeHost"></div>
+                </div>
+                <div class="side-pane">
+                  <div class="side-head">
+                    <span>增强成品</span>
+                    <span class="muted accent-text" id="sideAfterMeta">等待处理</span>
+                  </div>
+                  <div class="side-media" id="sideAfterHost"></div>
+                </div>
+              </div>
+
+              <!-- Single Output Viewer -->
+              <div class="viewer-single hidden" id="singleViewer">
+                <div class="single-frame" id="singleHost"></div>
+                <div class="stage-badge badge-bottom" id="singleMetaPill">-</div>
+              </div>
+
+              <!-- Drag-over glass overlay -->
+              <div class="drag-overlay hidden" id="dragOverlay">
+                <div class="drag-overlay-box">
+                  <span>释放以添加到处理队列</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Filmstrip Queue -->
+            <div class="filmstrip-bar">
+              <div class="filmstrip-scroll" id="filmstripList"></div>
+              <button class="filmstrip-add" id="filmstripAddBtn" type="button" title="添加文件">
+                <span>+ 添加</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Inspector Panel -->
+          <aside class="inspector">
+            <div class="inspector-scroll">
+              <div class="section-label">快捷预设</div>
+              <div class="preset-grid" id="presetGrid"></div>
+
+              <!-- AI Models -->
+              <div class="section-head-row">
+                <span class="section-label">AI 超分与插帧模型</span>
+                <button class="link-btn" id="gotoModelsBtn" type="button">下载/管理模型 ›</button>
+              </div>
+
+              <select class="select-input" id="upscaleModelSelect"></select>
+              <div class="info-card" id="upscaleInfoCard"></div>
+
+              <div class="section-label">插帧模型</div>
+              <div class="segmented full" id="rifeModelPills"></div>
+              <div class="info-card compact" id="rifeInfoCard"></div>
+
+              <div class="divider"></div>
+
+              <!-- FPS / Scale / Loop -->
+              <div class="section-label">目标帧率</div>
+              <div class="segmented full" id="fpsPills">
+                <button class="seg-btn active" data-fps="60" type="button">60 fps</button>
+                <button class="seg-btn" data-fps="50" type="button">50 fps</button>
+                <button class="seg-btn" data-fps="30" type="button">30 fps</button>
+                <button class="seg-btn" data-fps="0" type="button">按倍率</button>
+              </div>
+
+              <div class="hidden" id="multiplierRow">
+                <div class="section-label">插帧倍率（保留原变速节奏）</div>
+                <div class="segmented full" id="multPills">
+                  <button class="seg-btn" data-mult="1" type="button">1× 不插帧</button>
+                  <button class="seg-btn" data-mult="2" type="button">2×</button>
+                  <button class="seg-btn active" data-mult="3" type="button">3×</button>
+                  <button class="seg-btn" data-mult="4" type="button">4×</button>
+                </div>
+              </div>
+
+              <div class="section-label">超分放大</div>
+              <div class="segmented full" id="scalePills">
+                <button class="seg-btn" data-scale="1" type="button">1×</button>
+                <button class="seg-btn" data-scale="1.5" type="button">1.5×</button>
+                <button class="seg-btn active" data-scale="2" type="button">2×</button>
+                <button class="seg-btn" data-scale="3" type="button">3×</button>
+                <button class="seg-btn" data-scale="4" type="button">4×</button>
+              </div>
+
+              <div class="section-label">首尾循环</div>
+              <div class="segmented full" id="loopPills">
+                <button class="seg-btn active" data-loop="auto" type="button">智能检测</button>
+                <button class="seg-btn" data-loop="seamless" type="button">无缝闭环</button>
+                <button class="seg-btn" data-loop="cut" type="button">硬切循环</button>
+              </div>
+
+              <div class="section-label">画质保护与压缩选项</div>
+              <div class="protect-chips">
+                <button class="chip active" id="chipSceneCut" type="button" title="片段中出现切镜跳变时禁止强行融合，防止鬼影">切镜防鬼影</button>
+                <button class="chip active" id="chipAlpha" type="button" title="自动分离并独立超分/插帧透明通道，保留抠图透明背景">保留透明底</button>
+                <button class="chip active" id="chipGifsicle" type="button" title="超限时自动使用 gifsicle -O3 --lossy 压缩，减少降分辨率损失">gifsicle 强压</button>
+              </div>
+
+              <div class="divider"></div>
+
+              <!-- Export Formats -->
+              <div class="section-label">导出格式</div>
+              <div class="format-chips" id="formatChips">
+                <button class="chip active" data-fmt="mp4" type="button">60fps MP4</button>
+                <button class="chip active" data-fmt="webp" type="button">60fps WebP</button>
+                <button class="chip active" data-fmt="emoji_gif" type="button">表情包 GIF</button>
+                <button class="chip" data-fmt="hd_gif" type="button">高清 GIF</button>
+                <button class="chip" data-fmt="apng" type="button">透明 APNG</button>
+              </div>
+
+              <div class="slider-block">
+                <div class="slider-head">
+                  <span>微信/QQ 表情包体积上限</span>
+                  <span class="slider-val" id="emojiMaxVal">4.8 MB</span>
+                </div>
+                <input id="emojiMaxSlider" type="range" min="1.0" max="10.0" step="0.2" value="4.8" />
+              </div>
+
+              <label class="switch-row">
+                <span>完成后自动复制到桌面</span>
+                <input id="copyDesktopToggle" type="checkbox" />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
+
+            <!-- Pinned Action Dock -->
+            <div class="inspector-dock">
+              <div class="progress-meta">
+                <span class="stage-text" id="stageText">就绪</span>
+                <span class="percent-text" id="percentText">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+              </div>
+
+              <div class="log-drawer">
+                <button class="log-toggle" id="logToggleBtn" type="button">
+                  <span>运行日志</span>
+                  <span class="log-arrow" id="logArrow">▾</span>
+                </button>
+                <pre class="log-body hidden" id="logBody"></pre>
+              </div>
+
+              <button class="cta-btn" id="startBtn" type="button">开始增强处理</button>
+
+              <div class="quick-actions">
+                <button class="btn-mini" id="openOutBtn" type="button">打开目录</button>
+                <button class="btn-mini" id="copyCurBtn" type="button" disabled>复制到桌面</button>
+                <button class="btn-mini" id="openExtBtn" type="button" disabled>外部播放</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- GALLERY VIEW -->
+      <section class="view" id="galleryView">
+        <div class="page-header">
+          <div>
+            <h1>作品画廊</h1>
+            <p class="muted">自动聚合输出目录中的高清动图与对比成品，点击可在主画布中拉杆对比</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn-ghost" id="refreshGalleryBtn" type="button">刷新画廊</button>
+            <button class="btn-primary" id="galleryOpenFolderBtn" type="button">打开输出目录</button>
+          </div>
+        </div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
+
+      <!-- HARDWARE, MODELS & SETTINGS VIEW -->
+      <section class="view" id="settingsView">
+        <div class="page-header">
+          <div>
+            <h1>硬件能力、模型库与路径设置</h1>
+            <p class="muted">自动检测 NVIDIA GPU / CUDA / Tensor Core / 精度支持情况，管理各场景超分与插帧模型</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn-ghost" id="refreshHwBtn" type="button">重新检测硬件并自动推荐</button>
+            <button class="btn-primary" id="saveSettingsBtn" type="button">保存配置</button>
+          </div>
+        </div>
+
+        <div class="settings-scroll">
+          <!-- Hardware Capabilities Matrix -->
+          <div class="settings-card">
+            <div class="card-header-row">
+              <div>
+                <h2>本机硬件能力检测报告</h2>
+                <p class="muted" id="hwReportSubtitle">-</p>
+              </div>
+              <span class="status-pill ok" id="hwAutoBadge">已自动推荐最优配置</span>
+            </div>
+            <div class="hw-matrix" id="hwMatrix"></div>
+          </div>
+
+          <!-- Download Mirror Acceleration -->
+          <div class="settings-card">
+            <div class="card-header-row">
+              <div>
+                <h2>模型与工具下载加速（直拉官方源）</h2>
+                <p class="muted">直接从上游作者官方 Release 拉取文件；开启免费镜像代理可在国内网络环境大幅提速，不通时自动回退</p>
+              </div>
+              <button class="btn-ghost" id="probeMirrorsBtn" type="button">测试各源连通性</button>
+            </div>
+            <div class="segmented full" id="mirrorModePills">
+              <button class="seg-btn" data-mirror="auto" type="button">自动加速 (gh-proxy + HF-Mirror)</button>
+              <button class="seg-btn" data-mirror="direct" type="button">官方直连（无代理）</button>
+              <button class="seg-btn" data-mirror="custom" type="button">自定义 GitHub 加速前缀</button>
+            </div>
+            <div class="setting-row hidden" id="customProxyRow">
+              <div class="setting-head">
+                <label>自定义 GitHub 代理前缀（自动拼接到 github.com URL 前方，失败时自动回退官方直连）</label>
+              </div>
+              <input class="text-input" id="cfgCustomProxy" type="text" placeholder="例如: https://gh-proxy.com" />
+            </div>
+            <div class="mirror-probe-grid hidden" id="mirrorProbeResults"></div>
+          </div>
+
+          <!-- Model Catalog Manager -->
+          <div class="settings-card">
+            <div class="card-header-row">
+              <div>
+                <h2>模型库（含适用场景与优缺点对比）</h2>
+                <p class="muted">可根据表情包类型自由切换或一键下载缺失模型（透明对比 · 写实 · 动漫）</p>
+              </div>
+            </div>
+            <div class="model-catalog-grid" id="modelCatalogGrid"></div>
+          </div>
+
+          <!-- Paths -->
+          <div class="settings-card">
+            <h2>工具与存储路径</h2>
+            <div class="setting-row">
+              <div class="setting-head">
+                <label>模型根目录 (models_dir)</label>
+                <span class="status-pill" id="statusModelsDir">-</span>
+              </div>
+              <div class="input-with-btn">
+                <input class="text-input" id="cfgModelsDir" type="text" />
+                <button class="btn-ghost" id="pickModelsDirBtn" type="button">浏览文件夹</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <label>默认输出目录 (output_dir)</label>
+                <span class="status-pill" id="statusOutdir">-</span>
+              </div>
+              <div class="input-with-btn">
+                <input class="text-input" id="cfgOutdir" type="text" />
+                <button class="btn-ghost" id="pickOutdirBtn" type="button">浏览文件夹</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <label>FFmpeg 可执行文件</label>
+                <span class="status-pill" id="statusFfmpeg">-</span>
+              </div>
+              <div class="input-with-btn">
+                <input class="text-input" id="cfgFfmpeg" type="text" />
+                <button class="btn-ghost" id="dlFfmpegBtn" type="button">一键下载 (~197 MB)</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <label>gifsicle 压缩工具 (可选)</label>
+                <span class="status-pill" id="statusGifsicle">-</span>
+              </div>
+              <div class="input-with-btn">
+                <input class="text-input" id="cfgGifsicle" type="text" />
+                <button class="btn-ghost" id="dlGifsicleBtn" type="button">一键下载 (~0.2 MB)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- First-Launch Environment & Model Completeness Modal -->
+  <div class="modal-backdrop hidden" id="setupModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <img class="modal-icon" src="/assets/ex_gif.png" alt="EX-Gif" />
+          <div>
+            <h2>检测到模型或工具尚未完整</h2>
+            <p class="muted" id="setupModalSubtitle">首次启动环境检测发现部分可选模型或运行组件未下载</p>
+          </div>
+        </div>
+        <button class="modal-close" id="setupCloseBtn" type="button" title="暂时关闭">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setup-summary" id="setupSummaryRow"></div>
+        <div class="setup-list" id="setupMissingList"></div>
+        <div class="setup-hint">
+          <span>提示：</span>默认通过免费公益镜像（gh-proxy / HF-Mirror）拉取官方源，<strong>如果觉得下载速度过慢，建议开启您自己的代理软件（并在设置中切为「官方直连」）</strong>；也可以先跳过或点击「去设置单独下载」，<strong>后续随时按需手动单独选择下载</strong>所需模型或工具。
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn-mini" id="setupSkipBtn" type="button">暂不下载</button>
+        <div class="modal-foot-right">
+          <button class="btn-ghost" id="setupManualBtn" type="button">去设置单独下载</button>
+          <button class="btn-primary" id="setupDownloadAllBtn" type="button">一键全部下载</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
