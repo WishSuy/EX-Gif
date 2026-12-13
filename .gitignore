@@ -1,0 +1,25 @@
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+venv/
+.venv/
+
+# User runtime outputs, logs & local machine config overrides
+config.json
+output/
+logs/
+models/
+bin/
+.tmp*/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.lnk
